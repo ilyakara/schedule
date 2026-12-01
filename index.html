@@ -384,5 +384,198 @@ $('hideTransfer').onclick=()=>{
 };
 </script>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const cloud = supabase.createClient(
+  "https://xepbtlfrxkzmfsbouwyz.supabase.co",
+  "sb_publishable_ibO5tUUSKQXqkJuOPQ8v1w_9ClFjG2L"
+);
+
+document.title = "10435/03";
+document.querySelector("h1").textContent = "10435/03";
+
+const cloudPanel = document.createElement("section");
+cloudPanel.className = "card";
+
+cloudPanel.innerHTML = `
+  <h2>Синхронизация</h2>
+  <p id="cloudStatus">Подключение...</p>
+
+  <form id="cloudLogin" hidden>
+    <input id="cloudEmail" type="email"
+      placeholder="Электронная почта"
+      autocomplete="username" required>
+
+    <input id="cloudPassword" type="password"
+      placeholder="Пароль"
+      autocomplete="current-password" required>
+
+    <button type="submit">Войти</button>
+  </form>
+
+  <div id="cloudActions" hidden>
+    <button id="cloudUpload"
+      style="width:100%;margin-bottom:8px">
+      Сохранить в облако
+    </button>
+
+    <button id="cloudDownload"
+      style="width:100%;margin-bottom:8px">
+      Загрузить из облака
+    </button>
+
+    <button id="cloudLogout"
+      style="width:100%">
+      Выйти
+    </button>
+  </div>
+`;
+
+document.querySelector("main").append(cloudPanel);
+
+let cloudUser = null;
+
+function cloudStatus(message, ok = false) {
+  $("cloudStatus").textContent = message;
+  $("cloudStatus").style.color =
+    ok ? "#73e5aa" : "#aaaaaa";
+}
+
+function cloudInterface(session) {
+  cloudUser = session?.user || null;
+
+  $("cloudLogin").hidden = !!cloudUser;
+  $("cloudActions").hidden = !cloudUser;
+
+  cloudStatus(
+    cloudUser
+      ? "● Аккаунт подключён"
+      : "Войди для синхронизации",
+    !!cloudUser
+  );
+}
+
+$("cloudLogin").onsubmit = async e => {
+  e.preventDefault();
+  cloudStatus("Вход...");
+
+  try {
+    const { data, error } =
+      await cloud.auth.signInWithPassword({
+        email: $("cloudEmail").value.trim(),
+        password: $("cloudPassword").value
+      });
+
+    if (error) throw error;
+
+    $("cloudPassword").value = "";
+    cloudInterface(data.session);
+
+  } catch(e) {
+    cloudStatus("Ошибка входа: " + e.message);
+  }
+};
+
+$("cloudUpload").onclick = async () => {
+  if (!cloudUser) return;
+
+  if (!confirm(
+    "Заменить облачное расписание локальной копией? Занятий: "
+    + lessons.length
+  )) return;
+
+  cloudStatus("Сохранение...");
+
+  try {
+    const { error } = await cloud
+      .from("schedules")
+      .upsert({
+        user_id: cloudUser.id,
+        lessons: lessons,
+        updated_at: new Date().toISOString()
+      }, {
+        onConflict: "user_id"
+      });
+
+    if (error) throw error;
+
+    cloudStatus(
+      "✓ Сохранено в облаке: " + lessons.length,
+      true
+    );
+
+  } catch(e) {
+    cloudStatus("Ошибка: " + e.message);
+  }
+};
+
+$("cloudDownload").onclick = async () => {
+  if (!cloudUser) return;
+
+  cloudStatus("Загрузка...");
+
+  try {
+    const { data, error } = await cloud
+      .from("schedules")
+      .select("lessons")
+      .eq("user_id", cloudUser.id)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    if (!data) {
+      cloudStatus("В облаке пока нет расписания");
+      return;
+    }
+
+    if (!Array.isArray(data.lessons)) {
+      throw new Error("Неверный формат данных");
+    }
+
+    if (!confirm(
+      "Заменить локальное расписание? Занятий: "
+      + data.lessons.length
+    )) {
+      cloudStatus("Загрузка отменена");
+      return;
+    }
+
+    localStorage.setItem(
+      "scheduleBackup",
+      JSON.stringify(lessons)
+    );
+
+    lessons = data.lessons;
+    save();
+
+    cloudStatus(
+      "✓ Загружено занятий: " + lessons.length,
+      true
+    );
+
+  } catch(e) {
+    cloudStatus("Ошибка: " + e.message);
+  }
+};
+
+$("cloudLogout").onclick = async () => {
+  const { error } = await cloud.auth.signOut();
+
+  if (error) {
+    cloudStatus("Ошибка: " + error.message);
+    return;
+  }
+
+  cloudInterface(null);
+};
+
+cloud.auth.onAuthStateChange(
+  (event, session) => {
+    cloudInterface(session);
+  }
+);
+</script>
+
 </body>
 </html>
