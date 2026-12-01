@@ -1,0 +1,17 @@
+{
+  "id": "./index.html",
+  "name": "10435 Администратор",
+  "short_name": "10435 Admin",
+  "start_url": "./index.html",
+  "scope": "./index.html",
+  "display": "standalone",
+  "background_color": "#101012",
+  "theme_color": "#101012",
+  "icons": [
+    {
+      "src": "./apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
