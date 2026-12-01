@@ -577,5 +577,177 @@ cloud.auth.onAuthStateChange(
 );
 </script>
 
+<script>
+// 10435/03 v0.4 Auto Sync
+
+const autoLabel = document.createElement("p");
+cloudPanel.prepend(autoLabel);
+
+autoLabel.style.fontSize = "12px";
+autoLabel.textContent = "10435/03 · v0.4";
+
+const originalSave = save;
+const dirtyKey = "10435-pending-sync";
+
+let syncing = false;
+let ready = false;
+let syncTimer;
+let applyingCloud = false;
+
+async function syncSchedule() {
+  if (!cloudUser || syncing) return;
+
+  syncing = true;
+  const uid = cloudUser.id;
+
+  try {
+    cloudStatus("● Синхронизация...");
+
+    if (localStorage.getItem(dirtyKey)) {
+      if (!ready) {
+        cloudStatus(
+          "Есть локальные изменения. Проверь расписание"
+        );
+        return;
+      }
+
+      const snapshot = JSON.stringify(lessons);
+
+      const { error } = await cloud
+        .from("schedules")
+        .upsert({
+          user_id: uid,
+          lessons: JSON.parse(snapshot),
+          updated_at: new Date().toISOString()
+        }, {
+          onConflict: "user_id"
+        });
+
+      if (error) throw error;
+
+      if (snapshot === JSON.stringify(lessons)) {
+        localStorage.removeItem(dirtyKey);
+      }
+
+    } else {
+      const { data, error } = await cloud
+        .from("schedules")
+        .select("lessons")
+        .eq("user_id", uid)
+        .maybeSingle();
+
+      if (error) throw error;
+
+      if (!cloudUser || cloudUser.id !== uid) return;
+
+      if (!localStorage.getItem(dirtyKey) &&
+          data && Array.isArray(data.lessons)) {
+
+        if (JSON.stringify(lessons) !==
+            JSON.stringify(data.lessons)) {
+
+          localStorage.setItem(
+            "scheduleBackup",
+            JSON.stringify(lessons)
+          );
+
+          applyingCloud = true;
+          lessons = data.lessons;
+          originalSave();
+          applyingCloud = false;
+        }
+      }
+
+      ready = !!data;
+    }
+
+    cloudStatus(
+      "✓ Синхронизировано · " +
+      new Date().toLocaleTimeString("ru-RU", {
+        hour: "2-digit",
+        minute: "2-digit"
+      }),
+      true
+    );
+
+  } catch(e) {
+    cloudStatus(
+      "Нет синхронизации: " + e.message +
+      ". Локальная копия сохранена"
+    );
+
+  } finally {
+    syncing = false;
+  }
+}
+
+function queueSync() {
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncSchedule, 800);
+}
+
+save = function() {
+  originalSave();
+
+  if (!applyingCloud) {
+    localStorage.setItem(dirtyKey, "1");
+    cloudStatus("● Изменения сохранены локально");
+    queueSync();
+  }
+};
+
+$("cloudUpload").onclick = async () => {
+  if (!cloudUser || syncing) return;
+
+  if (!confirm(
+    "Отправить локальное расписание в облако? " +
+    "Занятий: " + lessons.length
+  )) return;
+
+  ready = true;
+  localStorage.setItem(dirtyKey, "1");
+  await syncSchedule();
+};
+
+$("cloudDownload").onclick = async () => {
+  if (!cloudUser || syncing) return;
+
+  if (!confirm(
+    "Загрузить расписание из облака? " +
+    "Несохранённые изменения могут быть заменены."
+  )) return;
+
+  localStorage.setItem(
+    "scheduleBackup",
+    JSON.stringify(lessons)
+  );
+
+  localStorage.removeItem(dirtyKey);
+  await syncSchedule();
+};
+
+cloud.auth.onAuthStateChange((event, session) => {
+  if (event === "SIGNED_OUT") {
+    ready = false;
+  }
+
+  if (session &&
+      (event === "SIGNED_IN" ||
+       event === "INITIAL_SESSION")) {
+    setTimeout(syncSchedule, 500);
+  }
+});
+
+window.addEventListener("online", syncSchedule);
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) syncSchedule();
+});
+
+setInterval(syncSchedule, 30000);
+
+setTimeout(syncSchedule, 1500);
+</script>
+
 </body>
 </html>
