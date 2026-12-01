@@ -16,4 +16,30 @@ function account(s){if(session?.user.id===s?.user.id&&session&&s){session=s;retu
 $('form').onsubmit=async e=>{e.preventDefault();if(!cloud)return;status('Вход…');try{let {data,error}=await cloud.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});$('password').value='';if(error)throw error;account(data.session)}catch(err){status('Ошибка входа: '+err.message,true)}};
 $('logout').onclick=async()=>{let {error}=await cloud.auth.signOut({scope:'local'});if(error)status(error.message,true);else account(null)};$('refresh').onclick=load;$('today').onclick=()=>{selected=key(new Date());render()};function shift(n){if(view==='month'){let d=date(selected);selected=key(new Date(d.getFullYear(),d.getMonth()+n,1,12))}else selected=add(selected,7*n);render()}$('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{view=b.dataset.view;render();window.scrollTo(0,0)});window.addEventListener('online',load);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});setInterval(()=>{if(!document.hidden)load()},30000);
 try{cloud=window.supabase.createClient('https://xepbtlfrxkzmfsbouwyz.supabase.co','sb_publishable_ibO5tUUSKQXqkJuOPQ8v1w_9ClFjG2L',{auth:{storageKey:'10435-group-auth'}});cloud.auth.onAuthStateChange((event,s)=>setTimeout(()=>account(s),0))}catch(e){status('Не удалось загрузить библиотеку. Обнови страницу.',true)}
-</script></body></html>
+  
+</script>
+
+<section style="margin:16px;padding:20px;background:#1c1c1e;border-radius:22px;color:white;">
+  <h2>Виджет для iPhone</h2>
+
+  <p style="color:#a1a1aa;">
+    Актуальное расписание группы
+    на домашнем экране iPhone.
+  </p>
+
+  <a href="10435%20Group.scriptable"
+     download="10435 Group.scriptable"
+     style="display:block;padding:16px;background:#a4aaff;color:#111;text-align:center;border-radius:14px;text-decoration:none;font-weight:bold;">
+    Установить виджет
+  </a>
+
+  <p style="color:#a1a1aa;font-size:13px;">
+    Требуется приложение Scriptable.
+    После скачивания открой файл
+    через меню «Поделиться».
+  </p>
+</section>
+
+</body>
+</html>
+
