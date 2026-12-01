@@ -1,0 +1,259 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#101012">
+<title>Schedule</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:#101012;
+  color:#fff;
+  font-family:-apple-system,BlinkMacSystemFont,sans-serif;
+  color-scheme:dark;
+}
+main{
+  max-width:500px;
+  margin:auto;
+  padding:24px 20px;
+  padding-top:max(24px,env(safe-area-inset-top));
+  padding-bottom:40px;
+}
+header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+}
+h1{font-size:34px;letter-spacing:-1.5px}
+h2{font-size:21px}
+p{color:#999;margin:8px 0}
+button,input{
+  font:inherit;
+  color:white;
+  border:0;
+  border-radius:12px;
+  padding:14px;
+  background:#29292e;
+}
+button{cursor:pointer}
+.add{
+  background:white;
+  color:black;
+  font-size:28px;
+  width:48px;
+  height:48px;
+  padding:0;
+}
+.card{
+  background:#1c1c20;
+  padding:18px;
+  border-radius:20px;
+  margin:12px 0;
+}
+.now{color:#73e5aa}
+.next{color:#a4b2ff}
+.small{font-size:12px;font-weight:600}
+.subject{
+  font-size:22px;
+  font-weight:600;
+  margin:10px 0;
+}
+form{display:grid;gap:12px}
+input{width:100%;min-width:0}
+form button[type="submit"]{
+  background:white;
+  color:black;
+  font-weight:600;
+}
+.actions{
+  display:flex;
+  gap:8px;
+  margin-top:15px;
+}
+.actions button{font-size:13px}
+.delete{color:#ff7777}
+[hidden]{display:none!important}
+.track{
+  height:5px;
+  background:#39393e;
+  border-radius:8px;
+  overflow:hidden;
+  margin-top:16px;
+}
+.progress{
+  height:100%;
+  background:#73e5aa;
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Schedule</h1>
+  <button class="add" onclick="openEditor()">+</button>
+</header>
+
+<p id="today"></p>
+<section id="status"></section>
+
+<section id="editor" class="card" hidden>
+<h2>Занятие</h2>
+<form id="form">
+  <input id="subject" placeholder="Название предмета" required>
+  <input id="room" placeholder="Аудитория">
+  <label for="date">Дата</label>
+  <input id="date" type="date" required>
+  <label for="start">Начало</label>
+  <input id="start" type="time" required>
+  <label for="end">Окончание</label>
+  <input id="end" type="time" required>
+  <button type="submit">Сохранить</button>
+  <button type="button" onclick="closeEditor()">Отмена</button>
+</form>
+</section>
+
+<h2>Расписание</h2>
+<input type="date" id="selectedDate">
+<section id="lessons"></section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+let lessons=JSON.parse(localStorage.getItem('schedule')||'[]');
+let editing=null;
+
+function localDate(d=new Date()){
+  return [
+    d.getFullYear(),
+    String(d.getMonth()+1).padStart(2,'0'),
+    String(d.getDate()).padStart(2,'0')
+  ].join('-');
+}
+
+function safe(s){
+  return String(s).replace(/[&<>"']/g,c=>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;',
+    '"':'&quot;',"'":'&#39;'})[c]);
+}
+
+function save(){
+  localStorage.setItem('schedule',JSON.stringify(lessons));
+  render();
+}
+
+function openEditor(id=null){
+  editing=id;
+  const item=lessons.find(x=>x.id===id);
+  $('subject').value=item?.subject||'';
+  $('room').value=item?.room||'';
+  $('date').value=item?.date||$('selectedDate').value;
+  $('start').value=item?.start||'09:00';
+  $('end').value=item?.end||'10:30';
+  $('editor').hidden=false;
+  $('editor').scrollIntoView({behavior:'smooth'});
+}
+
+function closeEditor(){
+  $('editor').hidden=true;
+  editing=null;
+}
+
+$('form').onsubmit=e=>{
+  e.preventDefault();
+  if($('end').value<=$('start').value){
+    alert('Окончание должно быть позже начала');
+    return;
+  }
+  const item={
+    id:editing||Date.now(),
+    subject:$('subject').value.trim(),
+    room:$('room').value.trim(),
+    date:$('date').value,
+    start:$('start').value,
+    end:$('end').value
+  };
+  if(!item.subject)return;
+  lessons=lessons.filter(x=>x.id!==item.id);
+  lessons.push(item);
+  $('selectedDate').value=item.date;
+  closeEditor();
+  save();
+};
+
+function removeLesson(id){
+  if(confirm('Удалить занятие?')){
+    lessons=lessons.filter(x=>x.id!==id);
+    save();
+  }
+}
+
+function timeOf(x,field){
+  return new Date(x.date+'T'+x[field]);
+}
+
+function card(x,label,cls,actions=false){
+  const progress=Math.max(0,Math.min(100,
+    (Date.now()-timeOf(x,'start'))/
+    (timeOf(x,'end')-timeOf(x,'start'))*100
+  ));
+  return `
+  <div class="card">
+    <div class="small ${cls}">${label}</div>
+    <div class="subject">${safe(x.subject)}</div>
+    <p>${x.start} — ${x.end}</p>
+    <p>Аудитория: ${safe(x.room||'—')}</p>
+    ${cls==='now'?`
+    <div class="track">
+      <div class="progress" style="width:${progress}%"></div>
+    </div>`:''}
+    ${actions?`
+    <div class="actions">
+      <button onclick="openEditor(${x.id})">Изменить</button>
+      <button class="delete" onclick="removeLesson(${x.id})">Удалить</button>
+    </div>`:''}
+  </div>`;
+}
+
+function render(){
+  const now=new Date();
+
+  $('today').textContent=now.toLocaleDateString('ru-RU',{
+    weekday:'long',
+    day:'numeric',
+    month:'long'
+  });
+
+  lessons.sort((a,b)=>timeOf(a,'start')-timeOf(b,'start'));
+
+  const current=lessons.find(x=>
+    timeOf(x,'start')<=now&&timeOf(x,'end')>now
+  );
+
+  const next=lessons.find(x=>timeOf(x,'start')>now);
+
+  $('status').innerHTML=
+    (current?card(current,'● СЕЙЧАС','now'):
+    '<div class="card">Сейчас нет занятий</div>')+
+    (next?card(next,'ДАЛЕЕ · '+next.date.split('-').reverse().join('.'),'next'):
+    '<div class="card">Нет предстоящих занятий</div>');
+
+  const day=lessons.filter(x=>
+    x.date===$('selectedDate').value
+  );
+
+  $('lessons').innerHTML=day.length?
+    day.map(x=>card(x,'ЗАНЯТИЕ','',true)).join(''):
+    '<div class="card"><p>На эту дату занятий нет</p></div>';
+}
+
+$('selectedDate').value=localDate();
+$('selectedDate').onchange=render;
+render();
+setInterval(render,15000);
+</script>
+</body>
+</html>
