@@ -1,1 +1,25 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VAPID</title><style>body{font:17px system-ui;padding:20px;max-width:600px;margin:auto}textarea{width:100%;height:100px;box-sizing:border-box}button{padding:14px;margin:10px 0;font:inherit}</style><h1>Ключи VAPID</h1><button id="gen">Создать ключи</button><p id="status"></p><label>VAPID_PUBLIC_KEY<textarea id="pub" readonly></textarea></label><label>VAPID_PRIVATE_KEY<textarea id="priv" readonly></textarea></label><script>const enc=a=>btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');document.getElementById('gen').onclick=async()=>{try{const k=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);const j=await crypto.subtle.exportKey('jwk',k.privateKey);document.getElementById('pub').value=enc(await crypto.subtle.exportKey('raw',k.publicKey));document.getElementById('priv').value=j.d;document.getElementById('status').textContent='Готово. Скопируйте ключи в Supabase. Не отправляйте закрытый ключ в чат.';document.getElementById('gen').disabled=true}catch(e){document.getElementById('status').textContent='Откройте страницу через HTTPS в Safari: '+e.message}};</script></html>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VAPID v2</title><style>body{font:17px system-ui;max-width:600px;margin:auto;padding:20px;background:#101012;color:#f5f5f7}input{box-sizing:border-box;width:100%;padding:12px;background:#292930;color:white;border:1px solid #555;border-radius:8px;font:14px monospace}button{font:inherit;padding:12px;border:0;border-radius:10px;background:#a4b2ff;color:#101012;margin:10px 0 20px}button:disabled{opacity:.5}label{display:block;margin-top:12px}p{line-height:1.5}small{color:#aaaab5}</style></head><body><h1>Ключи VAPID · v2</h1><p>Ключи создаются локально в браузере и не отправляются на сервер. Не закрывайте страницу до сохранения обоих ключей.</p><button id="gen">Создать и проверить пару</button><p id="status" role="status">Ожидание генерации</p><label for="pub">VAPID_PUBLIC_KEY · 87 символов</label><input id="pub" readonly autocomplete="off" spellcheck="false"><button id="copyPub" disabled>Копировать Public Key</button><label for="priv">VAPID_PRIVATE_KEY · 43 символа</label><input id="priv" type="password" readonly autocomplete="off" spellcheck="false"><button id="copyPriv" disabled>Копировать Private Key</button> <button id="show" disabled>Показать / скрыть</button><p><small>Не отправляйте приватный ключ в чат. В Supabase вставляйте ключи в поле Value, а не Name.</small></p><script>
+const $=id=>document.getElementById(id);
+const enc=a=>btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const dec=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
+async function generateVerifiedPair(){
+ const c=crypto.subtle, alg={name:'ECDSA',namedCurve:'P-256'};
+ const k=await c.generateKey(alg,true,['sign','verify']);
+ const j=await c.exportKey('jwk',k.privateKey);
+ const publicKey=enc(await c.exportKey('raw',k.publicKey)), privateKey=j.d;
+ const raw=dec(publicKey), d=dec(privateKey);
+ if(!/^[A-Za-z0-9_-]{87}$/.test(publicKey)||raw.length!==65||raw[0]!==4||enc(raw)!==publicKey)throw Error('Неверный формат публичного ключа');
+ if(!/^[A-Za-z0-9_-]{43}$/.test(privateKey)||d.length!==32||enc(d)!==privateKey)throw Error('Неверный формат приватного ключа');
+ if(enc(raw.slice(1,33))!==j.x||enc(raw.slice(33))!==j.y)throw Error('Координаты не совпадают');
+ const pub=await c.importKey('raw',raw,alg,false,['verify']);
+ const priv=await c.importKey('jwk',{kty:'EC',crv:'P-256',x:enc(raw.slice(1,33)),y:enc(raw.slice(33)),d:privateKey,ext:true},alg,false,['sign']);
+ const msg=crypto.getRandomValues(new Uint8Array(32)), sigAlg={name:'ECDSA',hash:'SHA-256'};
+ const sig=await c.sign(sigAlg,priv,msg);
+ if(!await c.verify(sigAlg,pub,sig,msg))throw Error('Ключи не образуют пару');
+ return {publicKey,privateKey};
+}
+$('gen').onclick=async()=>{ $('gen').disabled=true; $('status').textContent='Проверка…'; try{const p=await generateVerifiedPair();$('pub').value=p.publicKey;$('priv').value=p.privateKey;for(const id of ['copyPub','copyPriv','show'])$(id).disabled=false;$('status').textContent='✓ P-256, формат и соответствие пары проверены. Скопируйте оба ключа.';}catch(e){$('status').textContent='Ошибка: '+e.message;$('gen').disabled=false;}};
+async function copy(id){try{await navigator.clipboard.writeText($(id).value);$('status').textContent='✓ '+(id==='pub'?'Public Key':'Private Key')+' скопирован.';}catch(e){$('status').textContent='Копирование недоступно. Выделите значение вручную.';if(id==='priv')$(id).type='text';$(id).focus();$(id).select();}}
+$('copyPub').onclick=()=>copy('pub');$('copyPriv').onclick=()=>copy('priv');$('show').onclick=()=>{$('priv').type=$('priv').type==='password'?'text':'password'};
+</script></body></html>
