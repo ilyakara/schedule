@@ -1,753 +1,97 @@
-
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#101012">
-<title>Schedule</title>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101012"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="10435/03"><link rel="apple-touch-icon" href="./apple-touch-icon.png"><link rel="icon" href="./apple-touch-icon.png"><title>10435/03</title>
 <style>
-*{box-sizing:border-box}
-body{
-  margin:0;
-  background:#101012;
-  color:#fff;
-  font-family:-apple-system,BlinkMacSystemFont,sans-serif;
-  color-scheme:dark;
+:root{color-scheme:dark;--bg:#101012;--card:#1d1d22;--muted:#a1a1ad;--accent:#a4b2ff;--green:#73e5aa}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f5f5f7;font:16px -apple-system,BlinkMacSystemFont,Arial,sans-serif}main{max-width:650px;margin:auto;padding: max(20px,env(safe-area-inset-top)) 16px 110px}h1{font-size:34px;letter-spacing:-1.4px;margin:4px 0 16px}h2{font-size:20px;margin:12px 0}h3{font-size:17px;margin:4px 0}p{margin:8px 0;line-height:1.4}.muted,small{color:var(--muted)}button,input,select,textarea{font:inherit;color:inherit;background:#292930;border:0;border-radius:12px;padding:12px;min-width:0;max-width:100%}button{cursor:pointer;min-height:44px}button:disabled{opacity:.45}input,select,textarea{width:100%;display:block}input[type=date],input[type=time]{appearance:none;-webkit-appearance:none;min-height:44px}input[type=color]{height:46px;padding:5px}label{display:block;color:var(--muted);font-size:13px;margin:8px 0 4px}button.primary{background:var(--accent);color:#101012;font-weight:700}.danger{color:#ff9797}.row{display:flex;align-items:center;gap:8px}.between{justify-content:space-between}.row>*{min-width:0}.grow{flex:1}.card{background:var(--card);border-radius:18px;padding:14px;margin:10px 0}.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.calendar button{padding:7px 0;min-height:60px;font-size:15px;display:grid;justify-items:center;align-content:center;gap:4px}.calendar button small{font-size:10px}.calendar button.selected{background:var(--accent);color:#101012}.selected small{color:#30354a!important}.today{outline:1px solid var(--accent)}.dim{opacity:.45}.dot{width:5px;height:5px;border-radius:50%;background:var(--green)}.lesson{display:flex;gap:10px;margin:9px 0;align-items:stretch}.times{width:49px;flex-shrink:0;padding-top:12px;font-size:13px}.times small{display:block;margin-top:5px}.lessonBody{flex:1;min-width:0;border-left:3px solid var(--c);background:var(--card);border-radius:12px;padding:11px 12px}.lessonBody h3{overflow-wrap:anywhere}.lessonBody button{padding:5px 9px;font-size:12px;min-height:34px}.lessonBody .row{flex-wrap:wrap}.tag{font-size:12px;color:var(--c)}.track{height:5px;background:#393940;border-radius:5px;overflow:hidden;margin-top:10px}.track div{height:100%;background:var(--green)}nav{position:fixed;bottom:0;left:0;right:0;background:#19191ef5;border-top:1px solid #34343b;display:flex;justify-content:center;padding:8px 8px max(8px,env(safe-area-inset-bottom));z-index:5;backdrop-filter:blur(16px)}nav button{background:transparent;flex:1;max-width:155px;font-size:11px;color:var(--muted);padding:4px}nav button span{display:block;font-size:22px;margin-bottom:3px}nav button.on{color:var(--accent)}.fab{position:fixed;right:max(18px,calc((100vw - 620px)/2));bottom:calc(78px + env(safe-area-inset-bottom));border-radius:50%;width:54px;height:54px;background:var(--accent);color:#101012;font-size:30px;padding:0;z-index:4;box-shadow:0 6px 24px #0005}dialog{border:1px solid #414149;background:#1d1d22;color:inherit;border-radius:20px;width:min(94vw,480px);max-height:85dvh;padding:18px;overflow:auto}dialog::backdrop{background:#0009}textarea{min-height:110px}.weekDay{border-bottom:1px solid #35353b;padding:8px 0}.status{font-size:13px;color:var(--green);overflow-wrap:anywhere}.status.bad{color:#efb87a}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hidden,[hidden]{display:none!important}.compact{font-size:13px}.monthTitle{text-align:center;flex:1;font-weight:700}.settingsButtons{display:grid;gap:8px}.empty{padding:22px;text-align:center;color:var(--muted)}
+</style></head><body><main><div class="row between"><div><small>Расписание группы · v0.5</small><h1>10435/03</h1></div><button id="goSettings" aria-label="Настройки">⚙</button></div><div id="status" class="status" role="status">Локальная копия</div><section id="scheduleView"><div class="row"><button id="prev" aria-label="Назад">‹</button><div id="period" class="monthTitle"></div><button id="next" aria-label="Вперёд">›</button><button id="todayBtn">Сегодня</button></div><div id="calendar" class="calendar" style="margin:12px 0"></div><div id="content"></div></section><section id="settings" hidden><div class="card"><h2>Облачная синхронизация</h2><form id="login"><label>Электронная почта</label><input id="email" type="email" autocomplete="username" required><label>Пароль</label><input id="password" type="password" autocomplete="current-password" required><button class="primary" style="width:100%;margin-top:12px">Войти</button></form><div id="account" class="settingsButtons" hidden><p id="accountEmail" class="muted"></p><button id="upload">Отправить локальное расписание</button><button id="download">Загрузить из облака</button><button id="logout">Выйти</button></div><p class="muted compact">Автосохранение после изменений. При конфликте копий требуется ручной выбор.</p></div><div class="card"><h2>Шаблоны времени</h2><p class="muted compact">Одна пара на строку: 09:00-10:35. Шаблоны сохраняются на этом устройстве.</p><textarea id="templates"></textarea><button id="saveTemplates" style="margin-top:8px">Сохранить шаблоны</button></div><div class="card"><h2>Резервная копия</h2><div class="grid2"><button id="export">Экспорт</button><button id="import">Импорт</button></div><textarea id="transfer" placeholder="JSON расписания" hidden></textarea><div id="transferActions" class="grid2" hidden><button id="copy">Копировать</button><button id="apply">Загрузить JSON</button></div><button id="restore" style="margin-top:8px">Восстановить предыдущую копию</button></div><div class="card"><h2>О приложении</h2><p class="muted">10435/03 v0.5 · Совместимо с Widget 1.2</p><button id="reload">Проверить обновление</button></div></section></main><button class="fab" id="add" aria-label="Добавить занятие">+</button><nav id="nav"><button data-view="day"><span>▤</span>День</button><button data-view="week"><span>▥</span>Неделя</button><button data-view="month"><span>▦</span>Месяц</button><button data-view="settings"><span>⚙</span>Настройки</button></nav>
+<dialog id="editor"><form id="lessonForm"><div class="row between"><h2 id="editorTitle">Новая пара</h2><button type="button" id="closeEditor">✕</button></div><label>Предмет</label><input id="subject" list="subjects" required maxlength="160" placeholder="Название предмета"><datalist id="subjects"></datalist><div class="grid2"><div><label>Аудитория</label><input id="room" maxlength="60"></div><div><label>Тип занятия</label><select id="type"><option value="">Не указан</option><option>Лекция</option><option>Практика</option><option>Лабораторная</option><option>Семинар</option><option>Экзамен</option></select></div></div><label>Преподаватель</label><input id="teacher" maxlength="160" placeholder="ФИО"><label>Дата</label><input id="date" type="date" required><label>Шаблон времени</label><select id="slot"></select><div class="grid2"><div><label>Начало</label><input type="time" id="start" required></div><div><label>Конец</label><input type="time" id="end" required></div></div><label>Цвет предмета</label><input id="color" type="color" value="#a4b2ff"><button class="primary" style="width:100%;margin-top:14px">Сохранить</button></form></dialog>
+<dialog id="copyDialog"><h2>Копирование дня</h2><p id="copySource" class="muted"></p><label>На какую дату</label><input id="copyDate" type="date"><p class="muted compact">Добавляются только отсутствующие пары. Существующие занятия не удаляются.</p><div class="grid2"><button id="copyCancel">Отмена</button><button id="copyConfirm" class="primary">Копировать</button></div></dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+'use strict';
+const $=id=>document.getElementById(id), KEY='schedule', BACK='scheduleBackup', META='10435-v05-sync', OLD_DIRTY='10435-pending-sync';
+const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
+const put=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const validTime=s=>typeof s==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(s);
+function dateKey(d=new Date()){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
+const parseDate=s=>new Date(s+'T12:00:00');
+const validDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(+parseDate(s))&&dateKey(parseDate(s))===s;
+const addDays=(s,n)=>{let d=parseDate(s);d.setDate(d.getDate()+n);return dateKey(d)};
+const monday=s=>addDays(s,-((parseDate(s).getDay()+6)%7));
+const fmt=(s,o)=>parseDate(s).toLocaleDateString('ru-RU',o);
+const time=(x,k)=>new Date(x.date+'T'+x[k]);
+const safeColor=c=>/^#[0-9a-f]{6}$/i.test(c||'')?c:'#a4b2ff';
+function validArray(a){return Array.isArray(a)&&a.every(x=>x&&typeof x.subject==='string'&&x.subject.trim()&&typeof x.room==='string'&&validDate(x.date)&&validTime(x.start)&&validTime(x.end)&&x.start<x.end)}
+let lessons=read(KEY,[]);if(!validArray(lessons))lessons=[];
+let meta=read(META,null)||{uid:null,base:null,dirty:!!localStorage.getItem(OLD_DIRTY)};
+let selected=dateKey(),view='day',editId=null,editIndex=-1;
+let templates=read('10435-templates',['09:00-10:35','10:55-12:30','12:50-14:25','14:35-16:10','16:20-17:55']);
+const sorted=a=>[...a].sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+const dayList=d=>sorted(lessons.filter(x=>x.date===d));
+const canon=a=>JSON.stringify(sorted(a).map(x=>Object.fromEntries(Object.entries(x).sort(([a],[b])=>a.localeCompare(b)))));
+const same=(a,b)=>canon(a)===canon(b);
+function backup(){put(BACK,lessons)}
+function status(s,bad=false){$('status').textContent=s;$('status').classList.toggle('bad',bad)}
+function persistMeta(){put(META,meta)}
+function saveLocal(){put(KEY,lessons)}
+function change(){saveLocal();meta.dirty=true;persistMeta();status('● Изменения сохранены локально',true);render();queueSync()}
+function id(){return Date.now()*1000+Math.floor(Math.random()*1000)}
+function lessonCard(x,now){let active=time(x,'start')<=now&&time(x,'end')>now;let done=time(x,'end')<=now;let idx=lessons.indexOf(x);let c=safeColor(x.color);let p=Math.max(0,Math.min(100,(now-time(x,'start'))/(time(x,'end')-time(x,'start'))*100));return `<div class="lesson"><div class="times"><b>${esc(x.start)}</b><small>${esc(x.end)}</small></div><div class="lessonBody" style="--c:${c}"><div class="row between"><span class="tag">${esc(x.type||'Занятие')}${active?' · Идёт пара':done?' · ✓':''}</span><small>${esc(x.room?'Каб. '+x.room:'')}</small></div><h3>${esc(x.subject)}</h3>${x.teacher?`<p class="muted compact">${esc(x.teacher)}</p>`:''}${active?`<div class="track"><div style="width:${p}%"></div></div>`:''}<div class="row" style="margin-top:7px"><button data-edit="${idx}">Изменить</button><button data-delete="${idx}" class="danger">Удалить</button></div></div></div>`}
+function render(){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.view===view));$('settings').hidden=view!=='settings';$('scheduleView').hidden=view==='settings';$('add').hidden=view==='settings';if(view==='settings')return;
+let now=new Date(),start=monday(selected),d=parseDate(selected),month=view==='month';$('period').textContent=fmt(selected,{month:'long',year:'numeric'});let days=[];
+if(month){let first=dateKey(new Date(d.getFullYear(),d.getMonth(),1,12));start=monday(first);let last=new Date(d.getFullYear(),d.getMonth()+1,0,12);let count=Math.ceil(((parseDate(first).getDay()+6)%7+last.getDate())/7)*7;days=Array.from({length:count},(_,i)=>addDays(start,i));}else days=Array.from({length:7},(_,i)=>addDays(start,i));
+$('calendar').innerHTML=(month?['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(x=>`<small style="text-align:center">${x}</small>`).join(''):'')+days.map(s=>{let dt=parseDate(s),n=dayList(s).length;return `<button data-date="${s}" class="${s===selected?'selected ':''}${s===dateKey()?'today ':''}${month&&dt.getMonth()!==d.getMonth()?'dim':''}">${month?'':`<small>${fmt(s,{weekday:'short'})}</small>`}<b>${dt.getDate()}</b>${n?`<small>${n} пар.</small>`:'<small>·</small>'}</button>`}).join('');
+let next=sorted(lessons).find(x=>time(x,'start')>now),current=sorted(lessons).find(x=>time(x,'start')<=now&&time(x,'end')>now);let out='';
+if(view==='day'){if(current||next){let x=current||next;out+=`<div class="card"><small style="color:${current?'#73e5aa':'#a4b2ff'}">${current?'СЕЙЧАС':'СЛЕДУЮЩАЯ ПАРА'}</small><h3>${esc(x.subject)}</h3><small>${fmt(x.date,{day:'numeric',month:'short'})} · ${esc(x.start)}–${esc(x.end)} · ${esc(x.room?'Каб. '+x.room:'')}</small></div>`;}
+let day=dayList(selected);out+=`<div class="row between"><h2>${fmt(selected,{weekday:'long',day:'numeric',month:'long'})}</h2><small>${day.length} пар.</small></div>`;out+=day.map(x=>lessonCard(x,now)).join('')||'<div class="card empty">На эту дату занятий нет</div>';out+=`<div class="row"><button class="primary grow" data-add="${selected}">+ Добавить пару</button><button data-copy="${selected}" ${day.length?'':'disabled'}>Копировать день</button></div>`;
+}else{let dates=view==='week'?days:days.filter(s=>parseDate(s).getMonth()===d.getMonth());out+=dates.map(s=>{let a=dayList(s);if(view==='month'&&!a.length)return '';return `<div class="weekDay"><div class="row between"><button data-open="${s}">${fmt(s,{weekday:'short',day:'numeric',month:'short'})}</button><small>${a.length} пар.</small></div>${a.map(x=>lessonCard(x,now)).join('')||'<small>Нет занятий</small>'}</div>`}).join('')||'<div class="card empty">В этом месяце занятий нет</div>';}
+$('content').innerHTML=out;}
+function setView(v){view=v;render();window.scrollTo(0,0)}
+function shift(n){if(view==='month'){let d=parseDate(selected);selected=dateKey(new Date(d.getFullYear(),d.getMonth()+n,1,12))}else selected=addDays(selected,n*7);render()}
+$('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);$('todayBtn').onclick=()=>{selected=dateKey();setView('day')};$('goSettings').onclick=()=>setView('settings');$('nav').onclick=e=>{let b=e.target.closest('[data-view]');if(b)setView(b.dataset.view)};
+$('calendar').onclick=e=>{let b=e.target.closest('[data-date]');if(b){selected=b.dataset.date;if(view==='month')setView('day');else render()}};
+$('content').onclick=e=>{let b=e.target.closest('button');if(!b)return;let z=b.dataset;if(z.open){selected=z.open;setView('day')}if(z.add)openEditor(null,z.add);if(z.edit!==undefined)openEditor(Number(z.edit));if(z.delete!==undefined){let i=Number(z.delete);if(lessons[i]&&confirm('Удалить занятие?')){backup();lessons.splice(i,1);change()}}if(z.copy){selected=z.copy;$('copySource').textContent='Копировать '+fmt(selected,{day:'numeric',month:'long'});$('copyDate').value=addDays(selected,1);$('copyDialog').showModal()}};
+$('add').onclick=()=>openEditor(null,selected);$('closeEditor').onclick=()=>$('editor').close();
+function openEditor(i,d=selected){let x=i===null?null:lessons[i];editIndex=i===null?-1:i;editId=x?.id??null;$('editorTitle').textContent=x?'Изменить пару':'Новая пара';$('subject').value=x?.subject||'';$('room').value=x?.room||'';$('teacher').value=x?.teacher||'';$('type').value=x?.type||'';$('date').value=x?.date||d;$('start').value=x?.start||templates[0]?.split('-')[0]||'09:00';$('end').value=x?.end||templates[0]?.split('-')[1]||'10:35';$('color').value=safeColor(x?.color);$('slot').innerHTML='<option value="">Вручную</option>'+templates.map((t,i)=>`<option value="${esc(t)}">${i+1} · ${esc(t.replace('-',' — '))}</option>`).join('');$('subjects').innerHTML=[...new Set(lessons.map(x=>x.subject))].map(s=>`<option value="${esc(s)}">`).join('');$('editor').showModal()}
+$('slot').onchange=()=>{if($('slot').value)[$('start').value,$('end').value]=$('slot').value.split('-')};
+$('subject').onchange=()=>{if(editIndex!==-1)return;let x=sorted(lessons).reverse().find(x=>x.subject.toLowerCase()===$('subject').value.trim().toLowerCase());if(x){$('room').value=x.room;$('teacher').value=x.teacher||'';$('type').value=x.type||'';$('color').value=safeColor(x.color)}};
+$('lessonForm').onsubmit=e=>{e.preventDefault();let x={id:editId??id(),subject:$('subject').value.trim(),room:$('room').value.trim(),teacher:$('teacher').value.trim(),type:$('type').value,color:safeColor($('color').value),date:$('date').value,start:$('start').value,end:$('end').value};if(!validArray([x]))return alert('Проверь название, дату и время.');let idx=editIndex<0?-1:lessons.findIndex(y=>y.id===editId);if(editIndex>=0&&idx<0)return alert('Занятие изменилось в другой копии. Закрой редактор и открой заново.');if(lessons.some((y,j)=>j!==idx&&y.date===x.date&&y.start<x.end&&y.end>x.start)&&!confirm('Время пересекается с другой парой. Сохранить?'))return;backup();if(idx>=0)lessons[idx]={...lessons[idx],...x};else lessons.push(x);selected=x.date;$('editor').close();view='day';change()};
+$('copyCancel').onclick=()=>$('copyDialog').close();$('copyConfirm').onclick=()=>{let target=$('copyDate').value;if(!validDate(target)||target===selected)return alert('Выбери другую дату');let source=dayList(selected),a=source.filter(x=>!lessons.some(y=>y.date===target&&y.start===x.start&&y.end===x.end&&y.subject===x.subject));if(!a.length)return alert('Новых занятий нет');if(a.some(x=>lessons.some(y=>y.date===target&&y.start<x.end&&y.end>x.start))&&!confirm('Есть пересечения по времени. Продолжить?'))return;backup();lessons.push(...a.map((x,i)=>({...x,id:id()+i,date:target})));selected=target;$('copyDialog').close();view='day';change()};
+$('templates').value=templates.join('\n');$('saveTemplates').onclick=()=>{let a=$('templates').value.split(/\n/).map(x=>x.trim()).filter(Boolean);if(!a.length||!a.every(x=>{let [s,e,...rest]=x.split('-');return !rest.length&&validTime(s)&&validTime(e)&&s<e}))return alert('Формат: 09:00-10:35');templates=a;put('10435-templates',a);alert('Шаблоны сохранены')};
+$('export').onclick=()=>{$('transfer').hidden=false;$('transferActions').hidden=false;$('transfer').value=JSON.stringify(lessons)};$('import').onclick=()=>{$('transfer').hidden=false;$('transferActions').hidden=false;$('transfer').value='';$('transfer').focus()};$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('transfer').value);alert('Скопировано')}catch{$('transfer').focus();$('transfer').select();alert('Скопируй выделенный текст вручную')}};$('apply').onclick=()=>{try{let a=JSON.parse($('transfer').value);if(!validArray(a))throw Error();if(confirm('Заменить локальное расписание? Занятий: '+a.length)){backup();lessons=a.map((x,i)=>({...x,id:id()+i}));change()}}catch{alert('Неверный формат расписания')}};$('restore').onclick=()=>{let a=read(BACK,null);if(validArray(a)&&confirm('Восстановить резервную копию? Текущее расписание будет заменено.')){backup();lessons=a;change()}else if(!validArray(a))alert('Резервной копии нет')};$('reload').onclick=()=>{location.replace(location.pathname+'?v=5&refresh='+Date.now())};
+let cloud=null,user=null,busy=false,timer=null,conflict=false;
+const stamp=()=>new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+function queueSync(){clearTimeout(timer);timer=setTimeout(()=>sync(),700)}
+function account(s){let next=s?.user||null;if(user?.id!==next?.id){user=next;conflict=false;}$('login').hidden=!!user;$('account').hidden=!user;$('accountEmail').textContent=user?.email||'';if(user)queueSync();else status('● Локальная копия · войди для синхронизации',true)}
+async function sync(mode='auto'){
+ if(!cloud||!user||busy)return;busy=true;let uid=user.id;
+ try{status('● Синхронизация…');let {data:remote,error}=await cloud.from('schedules').select('lessons,updated_at').eq('user_id',uid).maybeSingle();if(error)throw error;if(user?.id!==uid)return;if(remote&&!validArray(remote.lessons))throw Error('Неверные данные в облаке');
+ const snapshot=structuredClone(lessons);const equal=remote&&same(snapshot,remote.lessons);const known=meta.uid===uid&&meta.base!==null;const pending=meta.dirty||!!localStorage.getItem(OLD_DIRTY);let action=mode;
+ if(mode==='auto'){
+  if(equal)action='equal';
+  else if(conflict)action='conflict';
+  else if(!remote){action='conflict'}
+  else if(known&&remote.updated_at===meta.base&&pending)action='upload';
+  else if(known&&!pending)action='download';
+  else if(!known&&!pending&&!snapshot.length)action='download';
+  else action='conflict';
+ }
+ if(action==='conflict'){conflict=true;status('● Копии различаются. Настройки → выбери загрузку или отправку.',true);return}
+ if(action==='upload'){
+  if(mode==='upload'&&!confirm('Заменить облачное расписание локальным? '+snapshot.length+' пар.')){status('Отправка отменена',true);return}
+  if(!snapshot.length&&remote?.lessons.length&&mode==='auto'){conflict=true;status('● Пустое расписание: подтверди отправку в настройках',true);return}
+  let updated=new Date().toISOString();let payload={lessons:snapshot,updated_at:updated};let res=remote?await cloud.from('schedules').update(payload).eq('user_id',uid).eq('updated_at',remote.updated_at).select('updated_at').maybeSingle():await cloud.from('schedules').insert({...payload,user_id:uid}).select('updated_at').single();if(res.error)throw res.error;if(!res.data){conflict=true;status('● Облако изменилось. Выбери копию в настройках.',true);return}if(user?.id!==uid)return;meta={uid,base:res.data.updated_at,dirty:!same(snapshot,lessons)};
+ }else if(action==='download'){
+  if(!remote){status('В облаке пока нет расписания',true);return}
+  if(mode==='download'&&!confirm('Заменить локальное расписание облачным? '+remote.lessons.length+' пар.')){status('Загрузка отменена',true);return}
+  if(!same(snapshot,lessons)){status('● Локальные данные изменились. Повтори загрузку.',true);return}
+  if(!equal){backup();lessons=remote.lessons;saveLocal();render()}meta={uid,base:remote.updated_at,dirty:false};
+ }else if(action==='equal'){meta={uid,base:remote.updated_at,dirty:!same(snapshot,lessons)}}
+ localStorage.removeItem(OLD_DIRTY);persistMeta();conflict=false;status(meta.dirty?'● Есть новые локальные изменения':'✓ Синхронизировано · '+stamp(),meta.dirty);if(meta.dirty)queueSync();
+ }catch(e){status('● Локальная копия · '+e.message,true)}finally{busy=false}
 }
-main{
-  max-width:500px;
-  margin:auto;
-  padding:24px 20px;
-  padding-top:max(24px,env(safe-area-inset-top));
-  padding-bottom:40px;
-}
-header{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-}
-h1{font-size:34px;letter-spacing:-1.5px}
-h2{font-size:21px}
-p{color:#999;margin:8px 0}
-button,input{
-  font:inherit;
-  color:white;
-  border:0;
-  border-radius:12px;
-  padding:14px;
-  background:#29292e;
-}
-button{cursor:pointer}
-.add{
-  background:white;
-  color:black;
-  font-size:28px;
-  width:48px;
-  height:48px;
-  padding:0;
-}
-.card{
-  background:#1c1c20;
-  padding:18px;
-  border-radius:20px;
-  margin:12px 0;
-}
-.now{color:#73e5aa}
-.next{color:#a4b2ff}
-.small{font-size:12px;font-weight:600}
-.subject{
-  font-size:22px;
-  font-weight:600;
-  margin:10px 0;
-}
-form{display:grid;gap:12px}
-input{width:100%;min-width:0}
-form button[type="submit"]{
-  background:white;
-  color:black;
-  font-weight:600;
-}
-.actions{
-  display:flex;
-  gap:8px;
-  margin-top:15px;
-}
-.actions button{font-size:13px}
-.delete{color:#ff7777}
-[hidden]{display:none!important}
-.track{
-  height:5px;
-  background:#39393e;
-  border-radius:8px;
-  overflow:hidden;
-  margin-top:16px;
-}
-.progress{
-  height:100%;
-  background:#73e5aa;
-}
-</style>
-</head>
-<body>
-<main>
-<header>
-  <h1>Schedule</h1>
-  <button class="add" onclick="openEditor()">+</button>
-</header>
-
-<p id="today"></p>
-<section id="status"></section>
-
-<section id="editor" class="card" hidden>
-<h2>Занятие</h2>
-<form id="form">
-  <input id="subject" placeholder="Название предмета" required>
-  <input id="room" placeholder="Аудитория">
-  <label for="date">Дата</label>
-  <input id="date" type="date" required>
-  <label for="start">Начало</label>
-  <input id="start" type="time" required>
-  <label for="end">Окончание</label>
-  <input id="end" type="time" required>
-  <button type="submit">Сохранить</button>
-  <button type="button" onclick="closeEditor()">Отмена</button>
-</form>
-</section>
-
-<h2>Расписание</h2>
-<input type="date" id="selectedDate">
-<section id="lessons"></section>
-</main>
-
-<script>
-const $=id=>document.getElementById(id);
-let lessons=JSON.parse(localStorage.getItem('schedule')||'[]');
-let editing=null;
-
-function localDate(d=new Date()){
-  return [
-    d.getFullYear(),
-    String(d.getMonth()+1).padStart(2,'0'),
-    String(d.getDate()).padStart(2,'0')
-  ].join('-');
-}
-
-function safe(s){
-  return String(s).replace(/[&<>"']/g,c=>
-    ({'&':'&amp;','<':'&lt;','>':'&gt;',
-    '"':'&quot;',"'":'&#39;'})[c]);
-}
-
-function save(){
-  localStorage.setItem('schedule',JSON.stringify(lessons));
-  render();
-}
-
-function openEditor(id=null){
-  editing=id;
-  const item=lessons.find(x=>x.id===id);
-  $('subject').value=item?.subject||'';
-  $('room').value=item?.room||'';
-  $('date').value=item?.date||$('selectedDate').value;
-  $('start').value=item?.start||'09:00';
-  $('end').value=item?.end||'10:30';
-  $('editor').hidden=false;
-  $('editor').scrollIntoView({behavior:'smooth'});
-}
-
-function closeEditor(){
-  $('editor').hidden=true;
-  editing=null;
-}
-
-$('form').onsubmit=e=>{
-  e.preventDefault();
-  if($('end').value<=$('start').value){
-    alert('Окончание должно быть позже начала');
-    return;
-  }
-  const item={
-    id:editing||Date.now(),
-    subject:$('subject').value.trim(),
-    room:$('room').value.trim(),
-    date:$('date').value,
-    start:$('start').value,
-    end:$('end').value
-  };
-  if(!item.subject)return;
-  lessons=lessons.filter(x=>x.id!==item.id);
-  lessons.push(item);
-  $('selectedDate').value=item.date;
-  closeEditor();
-  save();
-};
-
-function removeLesson(id){
-  if(confirm('Удалить занятие?')){
-    lessons=lessons.filter(x=>x.id!==id);
-    save();
-  }
-}
-
-function timeOf(x,field){
-  return new Date(x.date+'T'+x[field]);
-}
-
-function card(x,label,cls,actions=false){
-  const progress=Math.max(0,Math.min(100,
-    (Date.now()-timeOf(x,'start'))/
-    (timeOf(x,'end')-timeOf(x,'start'))*100
-  ));
-  return `
-  <div class="card">
-    <div class="small ${cls}">${label}</div>
-    <div class="subject">${safe(x.subject)}</div>
-    <p>${x.start} — ${x.end}</p>
-    <p>Аудитория: ${safe(x.room||'—')}</p>
-    ${cls==='now'?`
-    <div class="track">
-      <div class="progress" style="width:${progress}%"></div>
-    </div>`:''}
-    ${actions?`
-    <div class="actions">
-      <button onclick="openEditor(${x.id})">Изменить</button>
-      <button class="delete" onclick="removeLesson(${x.id})">Удалить</button>
-    </div>`:''}
-  </div>`;
-}
-
-function render(){
-  const now=new Date();
-
-  $('today').textContent=now.toLocaleDateString('ru-RU',{
-    weekday:'long',
-    day:'numeric',
-    month:'long'
-  });
-
-  lessons.sort((a,b)=>timeOf(a,'start')-timeOf(b,'start'));
-
-  const current=lessons.find(x=>
-    timeOf(x,'start')<=now&&timeOf(x,'end')>now
-  );
-
-  const next=lessons.find(x=>timeOf(x,'start')>now);
-
-  $('status').innerHTML=
-    (current?card(current,'● СЕЙЧАС','now'):
-    '<div class="card">Сейчас нет занятий</div>')+
-    (next?card(next,'ДАЛЕЕ · '+next.date.split('-').reverse().join('.'),'next'):
-    '<div class="card">Нет предстоящих занятий</div>');
-
-  const day=lessons.filter(x=>
-    x.date===$('selectedDate').value
-  );
-
-  $('lessons').innerHTML=day.length?
-    day.map(x=>card(x,'ЗАНЯТИЕ','',true)).join(''):
-    '<div class="card"><p>На эту дату занятий нет</p></div>';
-}
-
-$('selectedDate').value=localDate();
-$('selectedDate').onchange=render;
-render();
-setInterval(render,15000);
-</script>
-  
-<style>
-input[type="date"],input[type="time"]{
-  display:block;
-  width:100%;
-  max-width:100%;
-  min-width:0;
-  -webkit-appearance:none;
-  appearance:none;
-}
-.transfer-buttons{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:10px;
-}
-#transfer textarea{
-  width:100%;
-  height:140px;
-  background:#101012;
-  color:#fff;
-  border:1px solid #39393e;
-  border-radius:12px;
-  padding:12px;
-  font-size:16px;
-  margin:12px 0;
-}
-</style>
-
-<script>
-const transfer=document.createElement('section');
-transfer.id='transfer';
-transfer.className='card';
-transfer.innerHTML=`
-  <h2>Данные расписания</h2>
-  <p>Перенос и резервное копирование</p>
-  <div class="transfer-buttons">
-    <button id="exportData">Экспорт</button>
-    <button id="importData">Импорт</button>
-  </div>
-  <div id="transferPanel" hidden>
-    <textarea id="transferText"></textarea>
-    <button id="copyData">Копировать</button>
-    <button id="applyData" hidden>
-      Загрузить расписание
-    </button>
-    <button id="hideTransfer">Закрыть</button>
-  </div>
-  <p id="transferMessage"></p>
-`;
-document.querySelector('main').append(transfer);
-
-$('exportData').onclick=()=>{
-  $('transferPanel').hidden=false;
-  $('transferText').value=JSON.stringify(lessons);
-  $('copyData').hidden=false;
-  $('applyData').hidden=true;
-  $('transferMessage').textContent=
-    'Занятий: '+lessons.length;
-};
-
-$('importData').onclick=()=>{
-  $('transferPanel').hidden=false;
-  $('transferText').value='';
-  $('transferText').placeholder='Вставь данные сюда';
-  $('copyData').hidden=true;
-  $('applyData').hidden=false;
-  $('transferMessage').textContent='';
-};
-
-$('copyData').onclick=async()=>{
-  try{
-    await navigator.clipboard.writeText(
-      $('transferText').value
-    );
-    $('transferMessage').textContent=
-      'Расписание скопировано';
-  }catch(e){
-    $('transferText').focus();
-    $('transferText').select();
-    $('transferMessage').textContent=
-      'Скопируй выделенный текст вручную';
-  }
-};
-
-$('applyData').onclick=()=>{
-  try{
-    const data=JSON.parse($('transferText').value);
-    const valid=Array.isArray(data)&&data.every(x=>
-      x &&
-      typeof x.subject==='string' &&
-      x.subject.trim() &&
-      typeof x.room==='string' &&
-      /^\d{4}-\d{2}-\d{2}$/.test(x.date) &&
-      /^([01]\d|2[0-3]):[0-5]\d$/.test(x.start) &&
-      /^([01]\d|2[0-3]):[0-5]\d$/.test(x.end) &&
-      x.end>x.start &&
-      Number.isFinite(new Date(x.date+'T'+x.start).getTime())
-    );
-    if(!valid)throw new Error('Invalid data');
-
-    if(!confirm(
-      'Заменить текущее расписание? Занятий: '+data.length
-    ))return;
-
-    localStorage.setItem(
-      'scheduleBackup',JSON.stringify(lessons)
-    );
-    lessons=data.map((x,i)=>({
-      id:Date.now()+i,
-      subject:x.subject,
-      room:x.room,
-      date:x.date,
-      start:x.start,
-      end:x.end
-    }));
-    save();
-    $('transferPanel').hidden=true;
-    $('transferMessage').textContent=
-      'Загружено занятий: '+lessons.length;
-  }catch(e){
-    alert('Не удалось загрузить данные. Проверь текст.');
-  }
-};
-
-$('hideTransfer').onclick=()=>{
-  $('transferPanel').hidden=true;
-};
-</script>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-<script>
-const cloud = supabase.createClient(
-  "https://xepbtlfrxkzmfsbouwyz.supabase.co",
-  "sb_publishable_ibO5tUUSKQXqkJuOPQ8v1w_9ClFjG2L"
-);
-
-document.title = "10435/03";
-document.querySelector("h1").textContent = "10435/03";
-
-const cloudPanel = document.createElement("section");
-cloudPanel.className = "card";
-
-cloudPanel.innerHTML = `
-  <h2>Синхронизация</h2>
-  <p id="cloudStatus">Подключение...</p>
-
-  <form id="cloudLogin" hidden>
-    <input id="cloudEmail" type="email"
-      placeholder="Электронная почта"
-      autocomplete="username" required>
-
-    <input id="cloudPassword" type="password"
-      placeholder="Пароль"
-      autocomplete="current-password" required>
-
-    <button type="submit">Войти</button>
-  </form>
-
-  <div id="cloudActions" hidden>
-    <button id="cloudUpload"
-      style="width:100%;margin-bottom:8px">
-      Сохранить в облако
-    </button>
-
-    <button id="cloudDownload"
-      style="width:100%;margin-bottom:8px">
-      Загрузить из облака
-    </button>
-
-    <button id="cloudLogout"
-      style="width:100%">
-      Выйти
-    </button>
-  </div>
-`;
-
-document.querySelector("main").append(cloudPanel);
-
-let cloudUser = null;
-
-function cloudStatus(message, ok = false) {
-  $("cloudStatus").textContent = message;
-  $("cloudStatus").style.color =
-    ok ? "#73e5aa" : "#aaaaaa";
-}
-
-function cloudInterface(session) {
-  cloudUser = session?.user || null;
-
-  $("cloudLogin").hidden = !!cloudUser;
-  $("cloudActions").hidden = !cloudUser;
-
-  cloudStatus(
-    cloudUser
-      ? "● Аккаунт подключён"
-      : "Войди для синхронизации",
-    !!cloudUser
-  );
-}
-
-$("cloudLogin").onsubmit = async e => {
-  e.preventDefault();
-  cloudStatus("Вход...");
-
-  try {
-    const { data, error } =
-      await cloud.auth.signInWithPassword({
-        email: $("cloudEmail").value.trim(),
-        password: $("cloudPassword").value
-      });
-
-    if (error) throw error;
-
-    $("cloudPassword").value = "";
-    cloudInterface(data.session);
-
-  } catch(e) {
-    cloudStatus("Ошибка входа: " + e.message);
-  }
-};
-
-$("cloudUpload").onclick = async () => {
-  if (!cloudUser) return;
-
-  if (!confirm(
-    "Заменить облачное расписание локальной копией? Занятий: "
-    + lessons.length
-  )) return;
-
-  cloudStatus("Сохранение...");
-
-  try {
-    const { error } = await cloud
-      .from("schedules")
-      .upsert({
-        user_id: cloudUser.id,
-        lessons: lessons,
-        updated_at: new Date().toISOString()
-      }, {
-        onConflict: "user_id"
-      });
-
-    if (error) throw error;
-
-    cloudStatus(
-      "✓ Сохранено в облаке: " + lessons.length,
-      true
-    );
-
-  } catch(e) {
-    cloudStatus("Ошибка: " + e.message);
-  }
-};
-
-$("cloudDownload").onclick = async () => {
-  if (!cloudUser) return;
-
-  cloudStatus("Загрузка...");
-
-  try {
-    const { data, error } = await cloud
-      .from("schedules")
-      .select("lessons")
-      .eq("user_id", cloudUser.id)
-      .maybeSingle();
-
-    if (error) throw error;
-
-    if (!data) {
-      cloudStatus("В облаке пока нет расписания");
-      return;
-    }
-
-    if (!Array.isArray(data.lessons)) {
-      throw new Error("Неверный формат данных");
-    }
-
-    if (!confirm(
-      "Заменить локальное расписание? Занятий: "
-      + data.lessons.length
-    )) {
-      cloudStatus("Загрузка отменена");
-      return;
-    }
-
-    localStorage.setItem(
-      "scheduleBackup",
-      JSON.stringify(lessons)
-    );
-
-    lessons = data.lessons;
-    save();
-
-    cloudStatus(
-      "✓ Загружено занятий: " + lessons.length,
-      true
-    );
-
-  } catch(e) {
-    cloudStatus("Ошибка: " + e.message);
-  }
-};
-
-$("cloudLogout").onclick = async () => {
-  const { error } = await cloud.auth.signOut();
-
-  if (error) {
-    cloudStatus("Ошибка: " + error.message);
-    return;
-  }
-
-  cloudInterface(null);
-};
-
-cloud.auth.onAuthStateChange(
-  (event, session) => {
-    cloudInterface(session);
-  }
-);
-</script>
-
-<script>
-// 10435/03 v0.4 Auto Sync
-
-const autoLabel = document.createElement("p");
-cloudPanel.prepend(autoLabel);
-
-autoLabel.style.fontSize = "12px";
-autoLabel.textContent = "10435/03 · v0.4";
-
-const originalSave = save;
-const dirtyKey = "10435-pending-sync";
-
-let syncing = false;
-let ready = false;
-let syncTimer;
-let applyingCloud = false;
-
-async function syncSchedule() {
-  if (!cloudUser || syncing) return;
-
-  syncing = true;
-  const uid = cloudUser.id;
-
-  try {
-    cloudStatus("● Синхронизация...");
-
-    if (localStorage.getItem(dirtyKey)) {
-      if (!ready) {
-        cloudStatus(
-          "Есть локальные изменения. Проверь расписание"
-        );
-        return;
-      }
-
-      const snapshot = JSON.stringify(lessons);
-
-      const { error } = await cloud
-        .from("schedules")
-        .upsert({
-          user_id: uid,
-          lessons: JSON.parse(snapshot),
-          updated_at: new Date().toISOString()
-        }, {
-          onConflict: "user_id"
-        });
-
-      if (error) throw error;
-
-      if (snapshot === JSON.stringify(lessons)) {
-        localStorage.removeItem(dirtyKey);
-      }
-
-    } else {
-      const { data, error } = await cloud
-        .from("schedules")
-        .select("lessons")
-        .eq("user_id", uid)
-        .maybeSingle();
-
-      if (error) throw error;
-
-      if (!cloudUser || cloudUser.id !== uid) return;
-
-      if (!localStorage.getItem(dirtyKey) &&
-          data && Array.isArray(data.lessons)) {
-
-        if (JSON.stringify(lessons) !==
-            JSON.stringify(data.lessons)) {
-
-          localStorage.setItem(
-            "scheduleBackup",
-            JSON.stringify(lessons)
-          );
-
-          applyingCloud = true;
-          lessons = data.lessons;
-          originalSave();
-          applyingCloud = false;
-        }
-      }
-
-      ready = !!data;
-    }
-
-    cloudStatus(
-      "✓ Синхронизировано · " +
-      new Date().toLocaleTimeString("ru-RU", {
-        hour: "2-digit",
-        minute: "2-digit"
-      }),
-      true
-    );
-
-  } catch(e) {
-    cloudStatus(
-      "Нет синхронизации: " + e.message +
-      ". Локальная копия сохранена"
-    );
-
-  } finally {
-    syncing = false;
-  }
-}
-
-function queueSync() {
-  clearTimeout(syncTimer);
-  syncTimer = setTimeout(syncSchedule, 800);
-}
-
-save = function() {
-  originalSave();
-
-  if (!applyingCloud) {
-    localStorage.setItem(dirtyKey, "1");
-    cloudStatus("● Изменения сохранены локально");
-    queueSync();
-  }
-};
-
-$("cloudUpload").onclick = async () => {
-  if (!cloudUser || syncing) return;
-
-  if (!confirm(
-    "Отправить локальное расписание в облако? " +
-    "Занятий: " + lessons.length
-  )) return;
-
-  ready = true;
-  localStorage.setItem(dirtyKey, "1");
-  await syncSchedule();
-};
-
-$("cloudDownload").onclick = async () => {
-  if (!cloudUser || syncing) return;
-
-  if (!confirm(
-    "Загрузить расписание из облака? " +
-    "Несохранённые изменения могут быть заменены."
-  )) return;
-
-  localStorage.setItem(
-    "scheduleBackup",
-    JSON.stringify(lessons)
-  );
-
-  localStorage.removeItem(dirtyKey);
-  await syncSchedule();
-};
-
-cloud.auth.onAuthStateChange((event, session) => {
-  if (event === "SIGNED_OUT") {
-    ready = false;
-  }
-
-  if (session &&
-      (event === "SIGNED_IN" ||
-       event === "INITIAL_SESSION")) {
-    setTimeout(syncSchedule, 500);
-  }
-});
-
-window.addEventListener("online", syncSchedule);
-
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) syncSchedule();
-});
-
-setInterval(syncSchedule, 30000);
-
-setTimeout(syncSchedule, 1500);
-</script>
-
-</body>
-</html>
+$('upload').onclick=()=>sync('upload');$('download').onclick=()=>sync('download');
+$('login').onsubmit=async e=>{e.preventDefault();if(!cloud)return status('Библиотека Supabase недоступна',true);try{let {data,error}=await cloud.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;$('password').value='';account(data.session)}catch(e){status('Ошибка входа: '+e.message,true)}};
+$('logout').onclick=async()=>{if(!cloud||busy)return;if(meta.dirty&&!confirm('Есть локальные изменения. Выйти без отправки?'))return;let {error}=await cloud.auth.signOut({scope:'local'});if(error)status(error.message,true);else account(null)};
+try{cloud=window.supabase.createClient('https://xepbtlfrxkzmfsbouwyz.supabase.co','sb_publishable_ibO5tUUSKQXqkJuOPQ8v1w_9ClFjG2L');cloud.auth.onAuthStateChange((event,session)=>setTimeout(()=>account(session),0));}catch(e){status('● Нет подключения к Supabase. Локальный режим.',true)}
+window.addEventListener('online',()=>sync());document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();sync()}});setInterval(()=>{if(!document.hidden)sync()},30000);setInterval(()=>{if(!document.hidden&&!$('editor').open&&!$('copyDialog').open)render()},60000);render();
+</script></body></html>
